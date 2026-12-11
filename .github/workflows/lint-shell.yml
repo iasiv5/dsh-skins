@@ -1,0 +1,40 @@
+# shell 守卫（2026-12-11 /retro 方案 A；模板源自 dsh-workspace lint-tools.yml）
+# 口径：shellcheck -S warning——warning 级及以上拦（真实退化风险），info 级是作者
+# 语义选择（A && B || C 断言写法等）不拦；全量（无 -S）会让存量 9 条 info 直接红。
+name: lint-shell
+
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/lint-shell.yml"
+  pull_request:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/lint-shell.yml"
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash -n 语法检查
+        run: |
+          set -eu
+          shopt -s nullglob
+          files=(scripts/*.sh)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "scripts/ 下没有 .sh，守卫范围异常" >&2
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            echo "bash -n $f"
+            bash -n "$f"
+          done
+      - name: shellcheck（-S warning：info 级不拦）
+        run: |
+          set -eu
+          shopt -s nullglob
+          files=(scripts/*.sh)
+          shellcheck -S warning "${files[@]}"
