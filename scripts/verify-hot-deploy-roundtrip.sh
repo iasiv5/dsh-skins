@@ -6,7 +6,7 @@
 # 发版前建议跑（`pnpm run verify:hot-deploy`）；不进默认 check。
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$REPO"
+cd "$REPO" || exit 1
 W=$(mktemp -d "${TMPDIR:-/tmp}/dsh-hot-deploy-roundtrip-XXXXXX")
 trap 'rm -rf "$W"' EXIT
 echo "workdir=$W"
