@@ -10,7 +10,7 @@ import semver from "semver";
 // cross-tuple prerelease does not satisfy the range. The union keeps both
 // engines aligned on the floor; appending a new arm for a future rc line is
 // optional-but-harmless (know-how 034 必查②).
-const RANGE = ">=0.2.0-rc.1 || >=0.2.1-rc.1"; // 2026-11-19 cordis 统一 >=4.0.2；engines 双臂保留（034 两层门禁：包管理器层跨 tuple prerelease 必需，地板语义不变）
+const RANGE = ">=0.2.0-rc.1 || >=0.2.1-rc.1 || >=0.3.0-rc.1"; // 2026-12-14 追 0.3.0-rc.1 臂（升级前审计工单，034 必查②惯例）；engines 与 peer 同 RANGE 对齐地板
 const PEERS = [
   "@deepseek-ai/dsh-client-connection",
   "@deepseek-ai/dsh-client-locale",
@@ -32,7 +32,7 @@ test("DSH engine floor and six dsh-client peer floors are declared", () => {
 });
 
 test("union floor accepts the target lines and stable futures", () => {
-  for (const v of ["0.2.0-rc.1", "0.2.0-rc.2", "0.2.1-rc.1", "0.2.1-rc.2", "0.2.1", "0.2.2", "0.3.0", "1.0.0"]) {
+  for (const v of ["0.2.0-rc.1", "0.2.0-rc.2", "0.2.1-rc.1", "0.2.1-rc.2", "0.2.1", "0.2.2", "0.3.0-rc.1", "0.3.0", "1.0.0"]) {
     assert.ok(semver.satisfies(v, RANGE), `expected ${v} to satisfy ${RANGE}`);
   }
 });
@@ -48,7 +48,7 @@ test("default-semver layer: cross-tuple rc lines do not satisfy the range", () =
   // gate (includePrerelease:true) accepts these. When DSH ships a new rc
   // line, appending `>=X.Y.Z-rc.n` to RANGE stays optional-but-harmless
   // (know-how 034 必查②). Stable releases (0.2.2, 0.3.0) satisfy regardless.
-  for (const v of ["0.2.2-rc.1", "0.3.0-rc.1"]) {
+  for (const v of ["0.2.2-rc.1", "0.4.0-rc.1"]) {
     assert.ok(!semver.satisfies(v, RANGE), `expected ${v} to be rejected by ${RANGE}`);
   }
 });
