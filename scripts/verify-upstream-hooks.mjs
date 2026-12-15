@@ -49,11 +49,22 @@
  *                   theme.overrideTokens, locale.register/translate,
  *                   slots.inject/register, connection.isLoopback,
  *                   webServer.register, webRuntime.trustedHosts
- *   6. overlay CSS  the v2 overlay-frost structural hooks still exist in the
- *                   dsh-web-frontend dist stylesheet: _float_ shell local
- *                   name, _dialog_ local name, the _float* local-name
- *                   whitelist, and the --dsw-mask-blur /
- *                   --dsw-menu-backdrop-filter token definitions (ADR-0007)
+ *   6. overlay CSS  the v2 overlay-frost structural hooks (ADR-0007; 0.3.0
+ *                   re-derivation 2026-12-15 — the dockkit float/pane styles
+ *                   moved out of the frontend dist into
+ *                   dsh-client-ui-dockkit's inline CSS and the css-modules
+ *                   shape flipped from _<local>_<hash>_<n> to <HASH>_<local>):
+ *                   the dockkit float-shell anchor (data-dockkit-float,
+ *                   rendered on the shell element next to its class) and the
+ *                   pane anchor (data-dockkit-pane), the host dialog primitive
+ *                   in dsh-client-ui-primitives (its Modal renders
+ *                   role="dialog"+aria-modal, the premise of the v1 hook — the
+ *                   v2 [class*="_dialog_"] class hook is RETIRED: a bare
+ *                   [class*="_dialog"] would newly match the dialogBody/
+ *                   dialogButton prefix family), the _float* local-name
+ *                   whitelist scanned from dockkit's inline CSS, and the
+ *                   --dsw-mask-blur / --dsw-menu-backdrop-filter token
+ *                   definitions (ADR-0007)
  *   7. shell frame  the Windows-Desktop single-paint alignment (ADR-0009)
  *                   pins the AppFrame structural local names in
  *                   dsh-client-ui-layout: _frame / _sidebarCol class
@@ -254,6 +265,17 @@ for (const [pkg, files] of packages) {
 		}
 	}
 }
+// 0.3.0 re-derivation (audit #1/#2/#3): the shared primitives
+// (UserMessageBubble, Tooltip) moved out of the frontend dist into the
+// standalone dsh-client-ui-primitives package — its inline CSS is under the
+// same role model (position:fixed = portal tooltip; non-fixed = the
+// message-bubble family). ve6bba_bubble (UserMessageBubble) is the live
+// structural matcher on 0.3.0; GmDIwq_bubble (Tooltip, position:fixed) is
+// geometrically unable to match the userStack child selector.
+const primitivesText = readAll("dsh-client-ui-primitives");
+const primitivesBubbleTokens = [...new Set(primitivesText.match(BUBBLE_TOKEN) ?? [])];
+const primitivesIsTooltip = (token) =>
+	primitivesText !== "" && new RegExp(`\\.${escapeRegExp(token)}\\{[^}]*position:fixed`).test(primitivesText);
 const frontendMessageBubbles = [];
 const frontendTooltipBubbles = [];
 if (!directAsarLayout) {
@@ -279,6 +301,13 @@ if (!directAsarLayout) {
 		const isTooltip = (token) => new RegExp(`\\.${escapeRegExp(token)}\\{[^}]*position:fixed`).test(distCss);
 		for (const token of distTokens) (isTooltip(token) ? frontendTooltipBubbles : frontendMessageBubbles).push(token);
 	}
+	// primitives package inline CSS joins the same role model (0.3.0: the
+	// message bubbles live here, not in the dist) — presence in these two
+	// arrays is what both the page-wide whitelist and the live-matcher HARD
+	// check below consume.
+	for (const token of primitivesBubbleTokens) {
+		(primitivesIsTooltip(token) ? frontendTooltipBubbles : frontendMessageBubbles).push(token);
+	}
 }
 if (directAsarLayout) {
 	// Structural mode: the runtime's own chat/goal families plus the reviewed
@@ -289,6 +318,11 @@ if (directAsarLayout) {
 		...(chat.match(BUBBLE_TOKEN) ?? []),
 		...(goal.match(BUBBLE_TOKEN) ?? []),
 		...(readAll("dsh-client-ui-user-questions").match(BUBBLE_TOKEN) ?? []),
+		// 0.3.0: the shared primitives (UserMessageBubble/Tooltip) are the
+		// runtime's own bubble families too — role-classified on web above,
+		// recognized here so the standalone primitives package doesn't read as
+		// a new false-positive surface on the desktop layout.
+		...primitivesBubbleTokens,
 	]);
 	for (const [token, pkgs] of foundBubbles) {
 		if (!structuralBubbles.has(token)) {
@@ -329,10 +363,13 @@ if (theme === "") {
 // 5. service API anchors (2026-09-28 audit): methods skins calls on injected
 // services. Scoped per package so generic names ("register") stay meaningful;
 // a missing anchor means that injected-service call site will throw at runtime.
-// slots.inject / slots.register is NOT anchored here: since 0.2.1-rc.2 the
-// ui-slots module no longer ships as a standalone store package — it is
-// compiled into the dsh-web-frontend bundle. Its existence is anchored in
-// section 6 against the frontend dist module map instead (ADR-0011 附录 P1).
+// slots.inject / slots.register is NOT anchored here: the ui-slots module's
+// packaging has swung between layouts (standalone store package → compiled
+// into the dsh-web-frontend bundle at 0.2.1-rc.2 → standalone package again
+// at 0.3.0, ADR-0011 附录 P1 + the 2026-12-15 re-derivation). Its existence is
+// anchored at PACKAGE level in section 6e below (package installed +
+// entries/inject/register implementation anchors in its lib) — a form that
+// survives both layouts.
 const SERVICE_API_ANCHORS = [
 	["dsh-client-ui-theme", ["overrideTokens"], "theme.overrideTokens"],
 	["dsh-client-locale", ["register", "translate"], "locale.register / locale.translate"],
@@ -402,42 +439,18 @@ const frontendDir = (() => {
 	return existsSync(direct) ? direct : null;
 })();
 if (!frontendDir || !existsSync(frontendDir)) {
-	console.error(`upstream-hooks: frontend dist not found under the runtime — ADR-0007 CSS-hook checks + slots module-map anchor skipped`);
+	console.error(`upstream-hooks: frontend dist not found under the runtime — the bubble dist role model + mask/menu token + text-floor checks skipped (dockkit/primitives/slots anchors below are package-level and still judged)`);
 } else {
 	frontendChecked = true;
 	const css = readdirSync(frontendDir)
 		.filter((f) => f.endsWith(".css"))
 		.map((f) => readFileSync(join(frontendDir, f), "utf8"))
 		.join("\n");
-	// 6a. the dockkit float-window shell local name (v2 selector a)
-	if (!/\._float_[A-Za-z0-9]+_\d+\{/.test(css)) {
-		problems.push('overlay hook dead: "._float_<hash>" no longer in dsh-web-frontend dist CSS — the dockkit float shell class drifted, re-derive [class*="_float_"] (ADR-0007)');
-	}
-	// 6a-2. the dockkit pane surface (ADR-0009 v7): the fullscreen right
-	// panel's opaque backing targets [class*="_pane_"] in the dockkit css.
-	if (!/\._pane_[A-Za-z0-9]+_\d+\{/.test(css)) {
-		problems.push('overlay hook dead: "._pane_<hash>" no longer in dsh-web-frontend dist CSS — the dockkit pane class drifted, re-derive the ADR-0009 v7 [class*="_pane_"] rule');
-	}
-	// 6b. the host dialog local name (v2 selector b)
-	if (!/\._dialog_[A-Za-z0-9]+_\d+\{/.test(css)) {
-		problems.push('overlay hook dead: "._dialog_<hash>" no longer in dsh-web-frontend dist CSS — the host dialog class drifted, re-derive [class*="_dialog_"] (ADR-0007)');
-	}
-	// 6c. _float* local-name whitelist: v2 selector a must not grow false
-	// positives. floatTitle/floatBody/floatResize/floatHeader/floatingCell
-	// contain the "_float" prefix but not the "_float_" substring (next char
-	// is a letter) — the selector only ever hits the shell.
-	const FLOAT_WHITELIST = new Set(["float", "floatBody", "floatHeader", "floatResize", "floatTitle", "floatingCell"]);
-	const foundFloats = new Set([...css.matchAll(/\._(float[A-Za-z0-9]*)_[A-Za-z0-9]+_\d+\{/g)].map((m) => m[1]));
-	for (const token of foundFloats) {
-		if (!FLOAT_WHITELIST.has(token)) {
-			problems.push(`new *_float* class ${token} in dsh-web-frontend — new false-positive surface for [class*="_float_"], re-review the ADR-0007 selectors`);
-		}
-	}
-	for (const token of FLOAT_WHITELIST) {
-		if (!foundFloats.has(token)) {
-			problems.push(`whitelisted float class _${token}_ vanished from the frontend dist — update FLOAT_WHITELIST (ADR-0007 manifest)`);
-		}
-	}
+	// 6a/6a-2/6b/6c moved out of this block (2026-12-15 re-derivation): 0.3.0
+	// moved the dockkit float/pane styles into dsh-client-ui-dockkit and the
+	// host dialog primitive into dsh-client-ui-primitives, and the css-modules
+	// shape flipped to <HASH>_<local> — the checks now pin package-level
+	// anchors (see below), judged identically in both layouts.
 	// 6d. the two self-frost tokens the skins rely on without overriding are
 	// defined by the theme client, not the frontend stylesheet
 	const themeCss = readAll("dsh-client-ui-theme");
@@ -446,17 +459,9 @@ if (!frontendDir || !existsSync(frontendDir)) {
 			problems.push(`overlay token dead: "${token}" no longer defined by dsh-client-ui-theme — mask/menu self-frost assumptions broke (ADR-0007)`);
 		}
 	}
-	// 6e. slots service existence (ADR-0011 附录 P1): since 0.2.1-rc.2 the
-	// ui-slots module is compiled into this bundle (module-map key). If the
-	// key vanishes, the plugin's client inject (`@deepseek-ai/dsh-client-ui-
-	// slots` in package.json dsh.client.inject) fails to resolve at runtime.
-	const frontendJs = readdirSync(frontendDir)
-		.filter((f) => f.endsWith(".js"))
-		.map((f) => readFileSync(join(frontendDir, f), "utf8"))
-		.join("\n");
-	if (!frontendJs.includes('"@deepseek-ai/dsh-client-ui-slots"')) {
-		problems.push('service API drift: slots service — the "@deepseek-ai/dsh-client-ui-slots" module-map key no longer exists in the dsh-web-frontend dist; the plugin client inject will fail to resolve');
-	}
+	// 6e moved out of this block (2026-12-15 re-derivation): the ui-slots
+	// module reverted to a standalone store package at 0.3.0 — its existence
+	// is anchored at package level (see below), not against this dist.
 	// 10. text floor anchors (ADR-0027): the composer editor's stable data
 	// attributes are the only non-hash hooks the textfloor staticCss segment
 	// keys off (placeholder glyph color/opacity + solid-face border via
@@ -472,6 +477,94 @@ if (!frontendDir || !existsSync(frontendDir)) {
 		}
 	}
 	textFloorChecked = frontendChecked;
+}
+
+// 6a/6a-2/6c. dockkit float/pane anchors + _float* whitelist (ADR-0007/0009;
+// 2026-12-15 re-derivation, audit #4/#5/#7–#12): 0.3.0 moved the dockkit
+// float/pane styles out of the frontend dist into dsh-client-ui-dockkit's
+// inline CSS and flipped the css-modules shape from _<local>_<hash>_<n> to
+// <HASH>_<local>, where the float-family distinction died (RifKSG_floatBody/
+// _floatTitle contain "_float" — the old trailing-underscore trick is gone).
+// The skins re-pinned the float/pane hooks to the dockkit data attributes
+// (the shell renders "data-dockkit-float": paneId next to its class; the
+// docked pane renders "data-dockkit-pane": pane.id — lib evidence
+// 2026-12-15). Package-level checks, judged in both layouts.
+const dockkit = readAll("dsh-client-ui-dockkit");
+if (dockkit === "") {
+	problems.push("dsh-client-ui-dockkit is not installed under the runtime — the ADR-0007 float / ADR-0009 pane anchors cannot be evaluated (layout change?)");
+} else {
+	// 6a. the float-shell anchor (v2 selector a, now [data-dockkit-float]).
+	// Quoted-colon needle: the exact object key, so the longer chrome keys
+	// (data-dockkit-float-active/-close/-grip/-title/-resize) can never
+	// satisfy it — the same exactness the CSS attribute selector has (it
+	// matches the exact attribute NAME only, never a name prefix).
+	if (!dockkit.includes('"data-dockkit-float":')) {
+		problems.push('overlay hook dead: "data-dockkit-float" no longer rendered by dsh-client-ui-dockkit — the float-shell anchor drifted, re-derive the ADR-0007 v2 float hook (now [data-dockkit-float])');
+	}
+	// 6a-2. the pane anchor (ADR-0009 v7, now [data-dockkit-pane]): the
+	// fullscreen right panel hosts a selected docked pane — ADR-0020's
+	// dockPane rule already keys on this very attribute.
+	if (!dockkit.includes('"data-dockkit-pane":')) {
+		problems.push('overlay hook dead: "data-dockkit-pane" no longer rendered by dsh-client-ui-dockkit — the dockkit pane anchor drifted, re-derive the ADR-0009 v7 pane rule (now [data-dockkit-pane])');
+	}
+	// 6c. _float* local-name whitelist, scanned from dockkit's inline CSS in
+	// the <HASH>_<local> shape. The float hook no longer keys on these class
+	// names (it keys on the data attribute), but a renamed or new float-family
+	// local still signals a dockkit DOM restructure this re-derivation did
+	// not review.
+	const FLOAT_WHITELIST = new Set(["float", "floatBody", "floatHeader", "floatResize", "floatTitle", "floatingCell"]);
+	const foundFloats = new Set([...dockkit.matchAll(/\.[A-Za-z0-9_]*_(float[A-Za-z0-9]*)[{,:\[.]/g)].map((m) => m[1]));
+	for (const token of foundFloats) {
+		if (!FLOAT_WHITELIST.has(token)) {
+			problems.push(`new *_float* class _${token} in dsh-client-ui-dockkit — new float-family surface, re-review the ADR-0007 float anchor (2026-12-15 re-derivation)`);
+		}
+	}
+	for (const token of FLOAT_WHITELIST) {
+		if (!foundFloats.has(token)) {
+			problems.push(`whitelisted float class _${token} vanished from dsh-client-ui-dockkit — update FLOAT_WHITELIST (ADR-0007 manifest)`);
+		}
+	}
+}
+// 6b. the host dialog face (v2 selector b RETIRED, audit #6): the dialog
+// primitives live in dsh-client-ui-primitives and their class shape flipped
+// to <HASH>_<local> (`_7dXmda_dialog`), where a bare [class*="_dialog"] would
+// NEWLY match the dialogBody (dsh-client-ui-plugin-market) / dialogButton
+// (dsh-client-ui-settings-account) prefix family — the ADR-0009 "_frame"
+// lesson. The hook's 0.2.x premise (host dialog classes render without role)
+// is gone: 0.3.0 dialogs uniformly render through the primitives Modal, whose
+// shell carries role="dialog" + aria-modal="true" (e.g. the directory-picker
+// Modal className evidence), so the v1 role/aria hook and the v1.5.26
+// non-modal role hook cover the whole face. Pin the primitive and its
+// semantics instead.
+const primitivesLib = readAll("dsh-client-ui-primitives");
+if (primitivesLib === "") {
+	problems.push("dsh-client-ui-primitives is not installed under the runtime — the ADR-0007 dialog face cannot be evaluated (layout change?)");
+} else {
+	if (!/\.[A-Za-z0-9_]+_dialog[{,:\[.]/.test(primitivesLib)) {
+		problems.push('overlay hook dead: no .*_dialog class selector in dsh-client-ui-primitives — the host dialog primitive drifted and the v1 role/aria dialog hook lost its subject, re-review the ADR-0007 dialog face');
+	}
+	if (!primitivesLib.includes("aria-modal")) {
+		problems.push('overlay hook dead: "aria-modal" no longer in dsh-client-ui-primitives — the Modal no longer carries its role/aria semantics and the v1 dialog hook premise broke, re-review the ADR-0007 dialog face');
+	}
+}
+// 6e. slots service existence (ADR-0011 附录 P1; 2026-12-15 re-derivation,
+// audit #13): the ui-slots module is back to a standalone store package
+// (0.2.1-rc.2 had compiled it into the frontend bundle; 0.3.0 reverted —
+// client packages resolve it via the ModuleLoader,
+// require("@deepseek-ai/dsh-client-ui-slots/client")). The skins consume
+// ctx.slots (runtime service name "slots" in the client inject), so the
+// resolution premise is package-level: the package is installed and its
+// entries/inject/register implementation anchors are in its lib. Generic
+// names are scoped to this package (same discipline as section 5).
+const slots = readAll("dsh-client-ui-slots");
+if (slots === "") {
+	problems.push("dsh-client-ui-slots is not installed under the runtime — the ctx.slots service would fail to resolve (ADR-0011 附录 P1, package-level anchor)");
+} else {
+	for (const anchor of ["entries", "inject", "register"]) {
+		if (!slots.includes(anchor)) {
+			problems.push(`service API drift: slots service — "${anchor}" no longer found in dsh-client-ui-slots; the skins ctx.slots call site will fail at runtime (ADR-0011 附录 P1)`);
+		}
+	}
 }
 
 // 7. shell-frame surface hooks (ADR-0009): the Windows-Desktop single-paint
@@ -640,8 +733,8 @@ const bubbleSummary = directAsarLayout
 	: `${chatHookSummary}; goal ${BUBBLE_HOOKS.goal.exact} + ${BUBBLE_HOOKS.goal.container} alive${frontendRoleSummary}; page *_bubble = {${bubbles}}`;
 const modeSummary = directAsarLayout ? "structural-mode (desktop asar layout)" : "strict-mode (pnpm store layout)";
 const overlaySummary = frontendChecked
-	? "overlay hooks alive (_float_/_dialog_/_pane_/_float* whitelist/mask+menu tokens + slots module map)"
-	: "overlay hooks NOT CHECKED (frontend dist absent under the runtime)";
+	? "overlay hooks alive (dockkit float/pane data-attr anchors + primitives dialog face + _float* whitelist + slots package anchor + mask/menu tokens)"
+	: "overlay hooks PARTIALLY CHECKED (frontend dist absent: mask/menu tokens skipped; dockkit/primitives/slots anchors still judged)";
 const sidebarRootSummary = directAsarLayout
 	? "sidebar-root paint alive"
 	: "sidebar-root paint NOT JUDGED (desktop-only premise, ADR-0011 附录 P3)";

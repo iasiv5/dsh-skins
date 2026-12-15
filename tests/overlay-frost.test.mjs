@@ -1,8 +1,11 @@
 /**
  * Overlay-frost union tests (ADR-0007): every skin must carry the v1 dialog
- * recipe AND the v2 gap-closing selectors (dockkit float shell, structural
- * dialog fallback, dsh-m filter pop / modal box, plugin mask blur), in both
- * light and dark tints. The hooks themselves are pinned against the live
+ * recipe AND the v2 gap-closing selectors (dockkit float shell — the
+ * data-dockkit-float anchor since the 2026-12-15 0.3.0 re-derivation, the
+ * structural dialog fallback retired: 0.3.0 dialogs render through the
+ * primitives Modal carrying role/aria; dsh-m filter pop / modal box, plugin
+ * mask blur), in both light and dark tints. The hooks themselves are pinned
+ * against the live
  * runtime by scripts/verify-upstream-hooks.mjs; this suite pins the CSS side.
  * All matching runs against whitespace-stripped CSS — openbmc/uefi author
  * multi-line template strings, meirenzhi single-line array entries.
@@ -78,9 +81,14 @@ test("v1.5.1 dsh-m lightbox exempt from the dialog frost (ADR-0007 amendment)", 
 
 test("v2 overlay-frost union present in all three skins (ADR-0007)", () => {
   for (const { id, css } of skins) {
-    // a. dockkit float-window shell + b. structural dialog fallback, with the
-    // frost declaration in the SAME rule block
-    for (const hook of ['[class*="_float_"]', '[class*="_dialog_"]']) {
+    // a. dockkit float-window shell (2026-12-15 0.3.0 re-derivation: the
+    // shell anchor is now the dockkit data attribute — a CSS attribute
+    // selector matches the exact attribute NAME, so it is immune to the
+    // css-modules shape flip that killed [class*="_float_"]; the v2
+    // structural dialog fallback is RETIRED — 0.3.0 dialogs render through
+    // the primitives Modal carrying role/aria, covered by the v1 hook), with
+    // the frost declaration in the SAME rule block
+    for (const hook of ['[data-dockkit-float]']) {
       assert.ok(
         new RegExp(`${hook.replaceAll(/[[\]*"]/g, "\\$&")}[^{}]*\\{[^{}]*backdrop-filter:blur\\(14px\\)saturate\\(1\\.3\\)`).test(css),
         `${id}: frost rule missing for ${hook}`,
@@ -99,7 +107,7 @@ test("v2 overlay-frost union present in all three skins (ADR-0007)", () => {
 test("v2 union carries a dark-theme variant per skin", () => {
   for (const { id, css } of skins) {
     assert.ok(
-      new RegExp(`data-ds-dark-theme\\][^{]*\\[class\\*="_float_"\\][^{]*\\{[^{}]*color-mix\\(insrgb,${SKIN_TINTS[id].frostDark.replaceAll(/([()])/g, "\\$&")}`).test(css),
+      new RegExp(`data-ds-dark-theme\\][^{]*\\[data-dockkit-float\\][^{]*\\{[^{}]*color-mix\\(insrgb,${SKIN_TINTS[id].frostDark.replaceAll(/([()])/g, "\\$&")}`).test(css),
       `${id}: dark frost tint for the float shell missing`,
     );
   }
@@ -196,12 +204,26 @@ test("v3.3 non-modal dialog frost in all three skins (ADR-0007 amendment)", () =
   }
 });
 
-test("float selector cannot sweep floatTitle/floatBody/floatResize", () => {
-  // The structural hook keys on the trailing underscore; the guard enforces
-  // the live inventory, this pins the reasoning.
-  const dangerous = ["_floatTitle_6nhg2_409", "_floatBody_6nhg2_795", "_floatResize_6nhg2_805", "_floatingCell_6nhg2_1"];
-  for (const cls of dangerous) assert.ok(!cls.includes("_float_"), `${cls} unexpectedly contains "_float_"`);
-  assert.ok("_float_6nhg2_156".includes("_float_"));
+test("float anchor is an exact attribute name, not a name prefix (cannot sweep the dockkit float chrome)", () => {
+  // 2026-12-15 0.3.0 re-derivation: the hook keys on the dockkit data
+  // attribute, not the class. The css-modules shape flipped to <HASH>_<local>
+  // (RifKSG_floatBody also contains "_float"), so the old trailing-underscore
+  // reasoning died; the new distinction is that a CSS attribute selector
+  // matches the exact attribute NAME only — the chrome attributes below are
+  // different names and can never match [data-dockkit-float]. The guard
+  // enforces the live inventory (same exactness needle), this pins the
+  // reasoning.
+  const chrome = [
+    "data-dockkit-float-title",
+    "data-dockkit-float-close",
+    "data-dockkit-float-resize",
+    "data-dockkit-float-active",
+    "data-dockkit-float-grip",
+  ];
+  for (const attr of chrome) {
+    assert.notStrictEqual(attr, "data-dockkit-float", `${attr} is a distinct attribute name — a prefix collision would re-arm the sweep`);
+  }
+  assert.ok("[data-dockkit-float]".startsWith("[data-dockkit-float") && "[data-dockkit-float]".endsWith("]"), "the shipped anchor is the bare exact-name selector");
 });
 
 test("menu surface fill is skin-owned and 较实 in all three skins (ADR-0007 amendment)", () => {

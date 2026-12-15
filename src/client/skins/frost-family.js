@@ -17,8 +17,16 @@ export function frostFamilyCss(scope, tints) {
    * --dsw-mask-blur 点亮官方默认 none 的遮罩模糊，弹窗四周一并磨砂。
    * 浮层族全部为固定值，不随通透度旋钮联动。遮罩/对话框由宿主 CSS modules
    * 渲染、类名不可测 → role/aria 属性定位；.dshm-* / .dsvm-* / .lc-* /
-   * .dsh-skins-pop 为各插件自有稳定类名；结构钩子 _float_ / _dialog_ 由
-   * verify-upstream-hooks 钉住。1.5.1 豁免（ADR-0007 amendment）：dsh-m 截图
+   * .dsh-skins-pop 为各插件自有稳定类名。2026-12-15 ADR-0007 re-derivation
+   * （0.3.0 css-modules 形态反转 <HASH>_<local>，台账
+   * docs/reports/2026-12-15-rc2-upstream-drift-audit.md）：悬浮窗壳钩子从
+   * [class*="_float_"] 换 [data-dockkit-float]（壳元素自带 dockkit data 属性，
+   * 属性选择器按精确属性名匹配、天然不中 -title/-resize 等子件属性）；
+   * v2 对话框类名兜底 [class*="_dialog_"] 退役——0.3.0 宿主对话框统一经
+   * primitives Modal 渲染、壳自带 role="dialog"+aria-modal（v1 语义钩子
+   * 全覆盖），裸 [class*="_dialog"] 反会新增命中 dialogBody/dialogButton
+   * 前缀族（ADR-0009 "_frame" 教训）。两处均由 verify-upstream-hooks 钉住。
+   * 1.5.1 豁免（ADR-0007 amendment）：dsh-m 截图
    * 灯箱 .dsvm-lightbox 根同带 role/aria 语义，浅色 tint 会把影院式黑遮罩染
    * 成浅毛玻璃、白色控件整体隐形（用户双模式实拍）——影院遮罩归 dsh-m 自有
    * 不变量（0.9.62 起 background !important 自持），此处 :not 双保险、语义
@@ -59,8 +67,7 @@ export function frostFamilyCss(scope, tints) {
     backdrop-filter: var(--dsw-mask-blur, blur(10px));
     -webkit-backdrop-filter: var(--dsw-mask-blur, blur(10px));
   }
-  ${scope} [class*="_float_"],
-  ${scope} [class*="_dialog_"],
+  ${scope} [data-dockkit-float],
   ${scope} .dsvm-filterpop,
   ${scope} .dsvm-modalbox,
   ${scope} .dsvm-chipswrap {
@@ -68,8 +75,7 @@ export function frostFamilyCss(scope, tints) {
     backdrop-filter: blur(14px) saturate(1.3);
     -webkit-backdrop-filter: blur(14px) saturate(1.3);
   }
-  ${scope}[data-ds-dark-theme] [class*="_float_"],
-  ${scope}[data-ds-dark-theme] [class*="_dialog_"],
+  ${scope}[data-ds-dark-theme] [data-dockkit-float],
   ${scope}[data-ds-dark-theme] .dsvm-filterpop,
   ${scope}[data-ds-dark-theme] .dsvm-modalbox,
   ${scope}[data-ds-dark-theme] .dsvm-chipswrap {
