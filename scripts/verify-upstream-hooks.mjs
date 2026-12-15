@@ -603,6 +603,11 @@ for (const name of SHELL_LOCAL_NAMES) {
 				"dsh-client-ui-subagent",
 				"dsh-client-ui-user-questions",
 				"dsh-client-ui-attachment",
+				// 2026-12-15 rc.2 audit: ImagePreview tile/thumbnail `._frame`
+				// (`pNSSLq_frame`) — no _sidebarCol child anywhere in the package,
+				// can never match rule 1 or rule 2 (same precedent as attachment,
+				// ADR-0011 附录 P2). Evidence: docs/reports/2026-12-15-rc2-upstream-drift-audit.md #14.
+				"dsh-client-ui-primitives",
 			])
 			: new Set(["dsh-client-ui-layout", "dsh-client-ui-settings-shell"]);
 	const unexpected = [...found].filter((pkg) => !reviewed.has(pkg));
