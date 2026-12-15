@@ -153,11 +153,15 @@ function buildShellAlignmentCss(bodyAttribute, opaqueFills, backdrop) {
     // Fullscreen dockkit panes (right panel "fullscreen", floats) tab over
     // the conversation area with fully transparent chrome containers; give
     // the pane surface the opaque shell color so chat text never bleeds
-    // through. The dockkit pane class lives in the frontend dist stylesheet
-    // and is pinned by verify-upstream-hooks.mjs.
+    // through. 0.3.0 re-derivation (2026-12-15, ADR-0009 v7): the css-modules
+    // shape flipped to <HASH>_<local> and [class*="_pane_"] died; the pane
+    // anchor is now the dockkit's own data attribute (rendered on the docked
+    // selected pane next to its class; the fullscreen right panel hosts one —
+    // ADR-0020's dockPane rule keys on the same attribute), pinned by
+    // verify-upstream-hooks.mjs.
     lines.push(
-      `${scoped} [class*="_pane_"]{background:${opaqueFills.light}!important}`,
-      `${scoped}[data-ds-dark-theme] [class*="_pane_"]{background:${opaqueFills.dark}!important}`,
+      `${scoped} [data-dockkit-pane]{background:${opaqueFills.light}!important}`,
+      `${scoped}[data-ds-dark-theme] [data-dockkit-pane]{background:${opaqueFills.dark}!important}`,
     );
   }
   return lines.join("\n");

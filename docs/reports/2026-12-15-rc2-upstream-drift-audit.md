@@ -127,9 +127,25 @@
 
 ## 需要主人决定的事
 
+> 2026-12-15 追记：第 1 条已在同日 re-derivation 批次落地（见下节）；第 2/3 条仍待主人。
+
 1. **bump pin 建议（ADR-0011 re-derivation moment）**：单独 bump `scripts/runtime-pin.json` 到 0.3.0-rc.2 **不会让 CI 变绿**（rc.1=rc.2 dist，14→13 条照样红）——bump 必须与守卫重推导（#4–#13）及皮肤侧选择器重推导（frost-family `_float_/_dialog_` + runtime.js `_pane_`，6 处）**同批**。重推导的设计难点：新形态 `<HASH>_<local>` 下 float 壳与子件失去尾下划线区分度，需要新锚（data 属性族/DOM 结构差），hash 值本身不可钉。
 2. **实机视觉复核**：#4（悬浮窗壳毛玻璃）、#5（Desktop 右栏全屏实色）为字节级静态判定，建议主人在实机留意悬浮窗透字与 Windows Desktop 右栏全屏透明两个症状面。
 3. 归因表述修正的确认：任务标题「rc.2 前端 dist 漂移」按取证实为「0.2.2-rc.1→0.3.0-rc.x（rc.1=rc.2）升级漂移」，rc.1→rc.2 零贡献——若主人对 pin bump 时机有别的打算，此事实是决策输入。
+
+## re-derivation 批次处置（2026-12-15 pin bump 同批追记）
+
+pin `0.2.2-rc.1 → 0.3.0-rc.2` 与守卫/皮肤重推导同批落地。逐条对账（编号 = 本文逐条台账）：
+
+- **#4（float 壳，真断裂）**：皮肤 v2 selector a `[class*="_float_"]` → `[data-dockkit-float]`（`src/client/skins/frost-family.js` light/dark 两处）。证据：0.3.0 dockkit 壳元素自带 `data-dockkit-float` 属性、与 `RifKSG_float` 类同元素渲染（lib/client.js 两处渲染点实证）；CSS 属性选择器按**精确属性名**匹配，天然不中 `data-dockkit-float-title/-resize` 等子件属性键——子件区分不靠类名子串、不存在形态反转复发面。守卫 6a 从 frontend dist CSS 形态检查改为 dockkit 包级锚检查（needle `"data-dockkit-float":` 带引号冒号，同样的精确键语义，防超串键假阳性）。
+- **#5（pane，真断裂 Desktop 限定）**：皮肤 ADR-0009 v7 `[class*="_pane_"]` → `[data-dockkit-pane]`（`src/client/runtime.js` light/dark 两处）。证据：docked selected pane 渲染 `"data-dockkit-pane": pane.id` 与 `RifKSG_pane` 类同元素（lib 实证）；全屏右栏宿主一个 selected docked pane——ADR-0020 的 dockPane 规则已用同一属性锚（在役先例）。语义注记：docked 未 selected 的 pane 旧锚命中、新锚不命中（该面非本规则的目标场景）。守卫 6a-2 同 #4 改包级。
+- **#6（dialog，真断裂）**：v2 selector b `[class*="_dialog_"]` **退役**而非换锚（frost-family light/dark 两行删除）。证据链：①0.3.0 宿主对话框统一经 primitives Modal 渲染、壳自带 `role="dialog"` + `aria-modal="true"`（primitives lib 渲染点 + directory-picker `Modal,{className:clsx(..._dialog)}` 实证）→ v1 语义钩子与 v1.5.26 非模态 role 钩子全覆盖，类名兜底的对象（0.2.x 时代不带 role 的宿主 dialog 类）已消失；②裸 `[class*="_dialog"]` 会**新增**命中 `dialogBody`（dsh-client-ui-plugin-market）/`dialogButton`（dsh-client-ui-settings-account）前缀族（旧形态尾下划线挡住、新形态吞进）——正是 ADR-0009 `[class*="_frame"]` 教训的翻版。守卫 6b 改钉 primitives 包的 dialog 类（`.*_dialog` 类选择器形态）与 `aria-modal` 语义存活（v1 钩子的覆盖前提）。
+- **#7–#12（FLOAT_WHITELIST ×6，守卫形态失配）**：扫描面从 frontend dist CSS 扩到 dockkit 内联 CSS 文本、提取形态改 `<HASH>_<local>`（`\.[A-Za-z0-9_]*_(float[A-Za-z0-9]*)[{,:\[.]`，实测提取 6 token 全中）；6 个 token 值不变（本文 #7–#12 的结论「token 没变、形态失配」），双向对照保留（新 float* local 即红 = 未 review 的 dockkit DOM 重构信号）。
+- **#13（slots 6e，本单重点）**：检查位置从 frontend dist module-map key 改**包级**（`dsh-client-ui-slots` 已安装 + `entries/inject/register` 实现锚点在 lib，通用词 scoped 到该包——section 5 同纪律）。ADR-0011 附录 P1 回摆后的正确锚，两种打包布局下都成立。
+- **#1/#2/#3（bubble 角色模型，守卫扫描面）**：primitives 内联 CSS 按 `position:fixed` 同规则分类（实测 `ve6bba_bubble`→message 族、`GmDIwq_bubble`→tooltip 族）；`primitiveHookAlive` 的活 matcher 来源随之覆盖 primitives（#3 修复）；desktop structuralBubbles 同步并入 primitives tokens（desktop 布局不因新包假红）。
+- **#14**：本批次无动作（reviewed set 上轮已登记）。
+
+结果：守卫对本机 rc.2 runtime（rc.1+rc.2 混合 store，两版 dockkit/primitives lib 字节级相同）输出 `VERIFIED` exit 0——14 条全部消化（本节 + 上轮 #14 登记）。
 
 ## 附录：关键证据命令与读数
 
