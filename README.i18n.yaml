@@ -2,5 +2,5 @@
 # last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   node scripts/verify-readme-pairing.mjs --write
-README.md: dcd6377ee95d3dcfd85d4e375594a83a7dbaa9a0
-README.en.md: 1ca72269f3e3ea77c529b3e1c70b97f40e78000f
+README.md: e7c293a4b90468908663d0bc2b5f897df21cb30c
+README.en.md: e06ebeaffdda4bf91d44ccb85d027cc02b2eee5d

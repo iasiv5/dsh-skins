@@ -3,7 +3,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/iasiv5/dsh-skins/ci.yml?branch=main&label=CI)](../../actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@iasiv5/dsh-skins?label=npm)](https://www.npmjs.com/package/@iasiv5/dsh-skins)
 [![License](https://img.shields.io/github/license/iasiv5/dsh-skins?label=License)](./LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%20verified-2563eb)](#faq)
+[![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1_%7C_0.3.0--rc.2_%7C_0.3.0--rc.3_verified-2563eb)](#faq)
 
 English · [中文](./README.md)
 
@@ -184,7 +184,7 @@ Pick "DeepSeek Harness (Official)" in the theme switcher, or open `/?skin=offici
 Update duty has moved to the dsh-m marketplace and the DSH CLI (ADR-0008); the theme switcher only handles skins and personalization.
 
 **Which DSH Web versions are supported?**
-Verified with DSH Web `0.2.0-rc.2`, `0.2.1-rc.3` and `0.2.1-rc.4` (the 1.5.21 gate suite ran green on rc.4). `0.2.1-rc.5` is a contract-surface equivalent re-release of the same series (host web-app patch is zero-diff against rc.4), so the rc.4 conclusions carry over to rc.5. `0.2.2-rc.1`, the first release of a new minor line, has been live-verified (2026-11-04: settings endpoint 200, client bundle delivered normally through the upgraded host static-asset path; the host webserver/frontend-static evolution was audited dimension-by-dimension as non-replacement-surface). `0.3.0-rc.1` has been live-verified (2026-12-14: 1.5.36 resident on the rc.1 host after the host upgrade, upgrade-round checks passed); `0.3.0-rc.2` has been live-verified (2026-12-15: 1.5.36 resident on the rc.2 host after the host upgrade, settings endpoint 200, upgrade-round checks passed). Later rc builds of the same series are expected to work, but unverified versions carry no promise. Requires DSH `0.2.0-rc.1` or later; older DSH versions are blocked from upgrading to 1.5.8+ by the peer dependency floor.
+Verified with DSH Web `0.2.0-rc.2`, `0.2.1-rc.3` and `0.2.1-rc.4` (the 1.5.21 gate suite ran green on rc.4). `0.2.1-rc.5` is a contract-surface equivalent re-release of the same series (host web-app patch is zero-diff against rc.4), so the rc.4 conclusions carry over to rc.5. `0.2.2-rc.1`, the first release of a new minor line, has been live-verified (2026-11-04: settings endpoint 200, client bundle delivered normally through the upgraded host static-asset path; the host webserver/frontend-static evolution was audited dimension-by-dimension as non-replacement-surface). `0.3.0-rc.1` has been live-verified (2026-12-14: 1.5.36 resident on the rc.1 host after the host upgrade, upgrade-round checks passed); `0.3.0-rc.2` has been live-verified (2026-12-15: 1.5.36 resident on the rc.2 host after the host upgrade, settings endpoint 200, upgrade-round checks passed); `0.3.0-rc.3` has been live-verified (2026-12-16: 1.5.37 resident on the rc.3 host after the host upgrade, `/dsh-skins/config` 200, zero brand-seat conflicts, upgrade-round checks passed). Later rc builds of the same series are expected to work, but unverified versions carry no promise. Requires DSH `0.2.0-rc.1` or later; older DSH versions are blocked from upgrading to 1.5.8+ by the peer dependency floor.
 
 **Is the Desktop profile supported?**
 Yes. The DSH Desktop app and the Web profile are installed independently and do not affect each other; the desktop form (solid chrome + wallpaper in the conversation area) is described under "The Desktop profile". Verified with DSH Desktop `0.2.1-rc.5`.
