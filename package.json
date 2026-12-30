@@ -60,7 +60,26 @@
         "@deepseek-ai/dsh-client-ui-sidebar"
       ],
       "platform": "web"
-    }
+    },
+    "dataDirsVersion": 2,
+    "dataDirs": [
+      {
+        "id": "web",
+        "root": "dshHome",
+        "path": "dsh-skins",
+        "role": "config",
+        "exclude": ["state.json.*.tmp", "audit.jsonl*", "quarantine"],
+        "label": { "zh": "dsh-skins 配置与图库（Web）", "en": "dsh-skins config & library (Web)" }
+      },
+      {
+        "id": "desktop",
+        "root": "dshHome",
+        "path": "dsh-skins-desktop",
+        "role": "config",
+        "exclude": ["state.json.*.tmp", "audit.jsonl*", "quarantine"],
+        "label": { "zh": "dsh-skins 配置与图库（Desktop）", "en": "dsh-skins config & library (Desktop)" }
+      }
+    ]
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.2",
