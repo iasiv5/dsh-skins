@@ -123,4 +123,11 @@ test("数据目录里的每个名字都有归属：备份名单之内、排除�
   // state.json.12345.tmp：原子写临时文件（src/host/atomic-write.js 12 行，
   // `<文件>.<pid>.tmp`）——用字面量补齐。
   assert.equal(excludedBy("state.json.12345.tmp", exclude), true, "state.json.*.tmp 必须被命中");
+  // update-cache.json：旧版自更新器的缓存，2026-10-03 随 ADR-0008 退役自更新器后
+  // 现存代码不再读写，此前装过的用户数据目录里仍会遗留，属死缓存不进备份。
+  assert.equal(excludedBy("update-cache.json", exclude), true, "update-cache.json 必须被命中——ADR-0008：旧版自更新缓存已退役，遗留死缓存不进备份");
+  // state.json.bak / state.json.bak-debug：人或调试 agent 留下的手工备份件，
+  // 不属于插件的数据模型，按形态整体排除（*.bak / *.bak-*）。
+  assert.equal(excludedBy("state.json.bak", exclude), true, "state.json.bak 必须被 *.bak 命中——手工备份件不属于数据模型，不进备份");
+  assert.equal(excludedBy("state.json.bak-debug", exclude), true, "state.json.bak-debug 必须被 *.bak-* 命中——手工备份件不属于数据模型，不进备份");
 });
