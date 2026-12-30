@@ -141,6 +141,7 @@ dsh plugin --profile web remove @iasiv5/dsh-skins    # 卸载
 - 配置只存「改过什么」：未改动的字段自动跟随新版本的默认值，已下线皮肤或字段的残留会在加载时自动清理（v1.4.0 移除 tgcf 皮肤即走这条路径）。
 - 配置文件损坏时进入恢复模式：只重建索引、隔离坏文件，绝不清除你的图片。
 - 上传走魔数校验与尺寸上限；并发写入按字段合并，互不覆盖。
+- 用 DSH Config Manager 这类按 `dsh.dataDirs` 声明工作的备份工具恢复 dsh-skins 数据后，**先重启 DSH 再操作皮肤面板**：插件的状态只在启动时读入一次，不重启就改动会把刚恢复的配置盖掉。审计日志（`audit.jsonl`）、隔离区（`quarantine/`）和临时文件不在备份范围内。
 
 ## Desktop profile 上的形态
 

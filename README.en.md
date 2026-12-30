@@ -141,6 +141,7 @@ Every skin's key visuals are open to adjustment. Click the gear button on a skin
 - Only overrides are stored: untouched fields automatically follow the new version's defaults, and leftovers of retired skins or fields are cleaned up at load (the v1.4.0 tgcf removal rides this path).
 - A damaged state file triggers recovery mode: indexes are rebuilt and bad files quarantined — your images are never wiped.
 - Uploads pass magic-number validation and size caps; concurrent writes merge per field and never clobber each other.
+- After restoring dsh-skins data with a backup tool that follows the `dsh.dataDirs` declaration (such as DSH Config Manager), **restart DSH before using the skins panel**: the plugin reads its state once at startup, so changes made before a restart overwrite the restored configuration. The audit log (`audit.jsonl`), the quarantine area (`quarantine/`) and temporary files are not part of the backup.
 
 ## The Desktop profile
 
