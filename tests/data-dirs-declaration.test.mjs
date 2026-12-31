@@ -9,6 +9,11 @@
  * ③ 数据目录里出现的每个名字都能归到「备份/排除」两侧之一；
  * ④（③ 的排除侧）排除样本与硬排除名单核对。
  *
+ * 另有两组外部校验断言（issue #3，dsh-data-dirs 上游作者的接入建议）：
+ * ⑤ 协议官方校验器 `validateManifest(pkg, { strict: true })` 对现役声明全文通过——
+ *    本仓自己的形状断言（①~④）与上游协议实现之间若发生理解漂移，这里当场红；
+ * ⑥ 反向自检：把声明在内存里改坏一处，外部校验必须判无效——证明这把守卫真的会咬人。
+ *
  * 整体区域设计（不拆 assets）：`state.json` 只在启动时读入内存
  * （src/host/personalization/store.js initOnce），垃圾回收以内存
  * `state.library` 的键为存活集删除 assets 下未引用文件（gcNow）——
@@ -22,6 +27,7 @@ import { join, basename } from "node:path";
 import { readFileSync } from "node:fs";
 import { dataDirForProfile } from "../src/index.js";
 import { createPersonalizationStore } from "../src/host/personalization/store.js";
+import { validateManifest } from "dsh-data-dirs";
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
@@ -130,4 +136,32 @@ test("数据目录里的每个名字都有归属：备份名单之内、排除�
   // 不属于插件的数据模型，按形态整体排除（*.bak / *.bak-*）。
   assert.equal(excludedBy("state.json.bak", exclude), true, "state.json.bak 必须被 *.bak 命中——手工备份件不属于数据模型，不进备份");
   assert.equal(excludedBy("state.json.bak-debug", exclude), true, "state.json.bak-debug 必须被 *.bak-* 命中——手工备份件不属于数据模型，不进备份");
+});
+
+test("dsh-data-dirs validateManifest（strict）对现役声明全文通过", () => {
+  const result = validateManifest(pkg, { strict: true });
+  assert.equal(
+    result.ok,
+    true,
+    `协议官方校验器判声明无效（protocolVersion=${result.protocolVersion}, areas=${result.areas}），逐条诊断:\n` +
+      result.diagnostics.map((d) => `[${d.severity}] ${d.path || "(package)"}: ${d.message}`).join("\n"),
+  );
+  // ok 只由 errors 决定（node_modules/dsh-data-dirs/src/validator.mjs: `ok: errors.length === 0`）；
+  // strict 的语义是追加「凭据类 exclude 建议」warning，warning 不改变 ok（CLI --strict 才计入退出码）。
+  // 现役声明 exclude 无 credential/token/key/pem 模式，strict 下会有 missing-sensitive-exclude
+  // 建议性 warning——是否补这类 exclude 属声明语义变更，不在本守卫职责内，故只钉 errors 为空。
+  assert.deepEqual(result.errors, [], "errors 必须为空数组");
+});
+
+test("反向自检：内存改坏 path 后 validateManifest 必须判无效（守卫真的会咬人）", () => {
+  const bad = structuredClone(pkg);
+  bad.dsh.dataDirs[0].path = "../escape";
+  const result = validateManifest(bad, { strict: true });
+  assert.equal(
+    result.ok,
+    false,
+    "path 改成 '../escape' 后 ok 仍为 true——外部校验未咬人，此守卫失效",
+  );
+  assert.equal(result.errors[0]?.code, "invalid-path",
+    `应报 invalid-path，实得: ${JSON.stringify(result.errors)}`);
 });
